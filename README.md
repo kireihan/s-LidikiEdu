@@ -11,7 +11,7 @@ Di sini kami mengembangkan sistem seleksi beasiswa cerdas untuk tema **D13: Smar
 
 ## 💡 Tentang Aplikasi
 
-**Smart Scholarship Selection System** dibuat untuk membantu proses seleksi beasiswa jadi lebih terstruktur, adil, dan anti-ribet! 📝✨  
+**s'LidikiEdu** dibuat untuk membantu proses seleksi beasiswa jadi lebih terstruktur, adil, dan anti-ribet! 📝✨  
 Sistem ini menangani alur seleksi mulai dari pengaturan persyaratan, verifikasi kelayakan pendaftar, pembobotan kriteria, perhitungan skor akhir, pemeringkatan otomatis, sampai rekomendasi penerima sesuai kuota yang tersedia 🎯🏆
 
 ---
