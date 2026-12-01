@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Scholarship Selection System</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1d2433;--mut:#6b7385;--pri:#1f6feb;--ok:#1a7f37;--bad:#cf222e;--warn:#9a6700;--bd:#dde2ec}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--tx:#e6eaf2;--mut:#98a2b8;--pri:#4c8dff;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--bd:#2a3344}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:18px 24px;border-bottom:1px solid var(--bd);background:var(--card)}
+h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 24px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input[type=text],input[type=number],input[type=email],textarea{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:56px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{padding:8px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}button:hover{filter:brightness(.95)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}.chk{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px;color:var(--tx)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}.wrap{overflow-x:auto}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid}
+.TERDAFTAR{color:var(--mut)}.LOLOS_VERIFIKASI{color:var(--pri)}.DITOLAK{color:var(--bad)}.DIREKOMENDASIKAN{color:var(--ok)}.CADANGAN{color:var(--warn)}
+#msg{padding:9px 12px;border-radius:6px;margin-bottom:12px;display:none;font-size:13px}
+#msg.err{display:block;background:rgba(207,34,46,.12);color:var(--bad)}#msg.ok{display:block;background:rgba(26,127,55,.12);color:var(--ok)}
+ul{margin:4px 0;padding-left:18px;font-size:13px}small{color:var(--mut)}.empty{color:var(--mut);padding:14px 0}
+</style>
+</head>
+<body>
+<header><h1>Smart Scholarship Selection System</h1><p id="sub">UAS PBO 2026/2027 - Tema D13</p></header>
+<main>
+<section>
+  <div class="card"><h2>Tambah pelamar</h2>
+    <label>ID / NIM</label><input type="text" id="id">
+    <label>Nama</label><input type="text" id="name">
+    <label>Email</label><input type="email" id="email">
+    <div class="row"><div><label>IPK (0-4)</label><input type="text" id="gpa" placeholder="3.50"></div>
+    <div><label>Semester</label><input type="number" id="semester" min="1" max="14"></div></div>
+    <label>Penghasilan orang tua / bulan (Rp)</label><input type="number" id="income" min="0">
+    <label>Jumlah organisasi</label><input type="number" id="org" min="0" value="0">
+    <label>Prestasi (satu per baris: Judul:TINGKAT)</label>
+    <textarea id="achievements" placeholder="Juara 1 Lomba Web:NASIONAL"></textarea>
+    <small>TINGKAT: KAMPUS, REGIONAL, NASIONAL, INTERNASIONAL</small>
+    <div class="chk"><input type="checkbox" id="docs" checked><span>Dokumen persyaratan lengkap</span></div>
+    <div class="bar" style="margin-top:12px"><button class="p" onclick="addApplicant()">Daftarkan</button></div>
+  </div>
+  <div class="card"><h2>Program beasiswa</h2>
+    <div id="cfg"></div>
+    <label>Ubah kuota (mengosongkan data)</label>
+    <div class="bar"><input type="number" id="quota" min="1" value="3" style="width:90px"><button onclick="resetQuota()">Terapkan</button></div>
+  </div>
+</section>
+<section>
+  <div id="msg"></div>
+  <div class="card"><div class="bar">
+    <button onclick="post('/api/sample','Data contoh dimuat')">Muat data contoh</button>
+    <button onclick="post('/api/verify','Verifikasi selesai')">Verifikasi</button>
+    <button class="p" onclick="post('/api/recommend','Perhitungan & rekomendasi selesai')">Hitung &amp; rekomendasi</button>
+    <button onclick="post('/api/save','Tersimpan ke data/pelamar.csv dan data/hasil.csv')">Simpan CSV</button>
+  </div></div>
+  <div class="card"><h2>Peringkat &amp; hasil seleksi</h2><div class="wrap" id="rank"></div></div>
+  <div class="card"><h2>Semua pelamar</h2><div class="wrap" id="all"></div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+const tag=s=>'<span class="tag '+s+'">'+s.replace('_',' ')+'</span>';
+function show(t,cls){const m=$('msg');m.className=cls;m.textContent=t;if(cls==='ok')setTimeout(()=>{m.className=''},3500)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function call(url,opt){
+  const r=await fetch(url,opt);const j=await r.json();
+  if(!r.ok)throw new Error(j.error||'Terjadi kesalahan');return j}
+function render(s){
+  $('sub').textContent=s.name+' | kuota '+s.quota+' penerima';
+  $('cfg').innerHTML='<b style="font-size:13px">Syarat kelayakan</b><ul>'+s.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'+
+   '<b style="font-size:13px">Bobot penilaian</b><ul>'+s.criteria.map(c=>'<li>'+esc(c.name)+': '+Math.round(c.weight*100)+'%</li>').join('')+'</ul>';
+  const ranked=s.applications.filter(a=>a.rank>0).sort((a,b)=>a.rank-b.rank);
+  $('rank').innerHTML=ranked.length?'<table><tr><th>#</th><th>ID</th><th>Nama</th><th>Nilai</th><th>Status</th></tr>'+
+    ranked.map(a=>'<tr><td>'+a.rank+'</td><td>'+esc(a.id)+'</td><td>'+esc(a.name)+'</td><td><b>'+a.score.toFixed(2)+'</b></td><td>'+tag(a.status)+'</td></tr>').join('')+'</table>'
+    :'<div class="empty">Belum ada peringkat. Klik "Hitung &amp; rekomendasi".</div>';
+  $('all').innerHTML=s.applications.length?'<table><tr><th>ID</th><th>Nama</th><th>IPK</th><th>Penghasilan</th><th>Sem</th><th>Org</th><th>Prestasi</th><th>Status</th></tr>'+
+    s.applications.map(a=>'<tr><td>'+esc(a.id)+'</td><td>'+esc(a.name)+'<br><small>'+esc(a.email)+'</small></td><td>'+a.gpa.toFixed(2)+'</td><td>'+rp(a.income)+'</td><td>'+a.semester+'</td><td>'+a.org+'</td><td>'+
+      (a.achievements.length?esc(a.achievements.join('; ')):'-')+(a.docs?'':'<br><small>dokumen tidak lengkap</small>')+'</td><td>'+tag(a.status)+
+      (a.failed.length?'<br><small>'+esc(a.failed.join('; '))+'</small>':'')+'</td></tr>').join('')+'</table>'
+    :'<div class="empty">Belum ada pelamar. Tambahkan atau muat data contoh.</div>'}
+async function load(){try{render(await call('/api/state'))}catch(e){show(e.message,'err')}}
+async function post(url,okMsg,body){
+  try{render(await call(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body||''}));show(okMsg,'ok')}
+  catch(e){show(e.message,'err')}}
+function addApplicant(){
+  const f=new URLSearchParams();
+  ['id','name','email','gpa','semester','income','org','achievements'].forEach(k=>f.set(k,$(k).value));
+  f.set('docs',$('docs').checked?'on':'off');
+  post('/api/applicants','Pelamar terdaftar',f.toString()).then(()=>{if($('msg').className==='ok'){['id','name','email','gpa','semester','income','achievements'].forEach(k=>$(k).value='');$('org').value='0'}})}
+function resetQuota(){if(confirm('Mengubah kuota akan mengosongkan seluruh data pelamar. Lanjutkan?'))post('/api/reset','Program dibuat ulang','quota='+encodeURIComponent($('quota').value))}
+load();
+</script>
+</body>
+</html>

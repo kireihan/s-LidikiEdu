@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Scholarship Selection System</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1d2433;--mut:#6b7385;--pri:#1f6feb;--ok:#1a7f37;--bad:#cf222e;--warn:#9a6700;--bd:#dde2ec}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--tx:#e6eaf2;--mut:#98a2b8;--pri:#4c8dff;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--bd:#2a3344}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:18px 24px;border-bottom:1px solid var(--bd);background:var(--card)}
+h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 24px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input[type=text],input[type=number],input[type=email],textarea{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:56px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{padding:8px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}button:hover{filter:brightness(.95)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}.chk{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px;color:var(--tx)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}.wrap{overflow-x:auto}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid}
+.TERDAFTAR{color:var(--mut)}.LOLOS_VERIFIKASI{color:var(--pri)}.DITOLAK{color:var(--bad)}.DIREKOMENDASIKAN{color:var(--ok)}.CADANGAN{color:var(--warn)}
+#msg{padding:9px 12px;border-radius:6px;margin-bottom:12px;display:none;font-size:13px}
+#msg.err{display:block;background:rgba(207,34,46,.12);color:var(--bad)}#msg.ok{display:block;background:rgba(26,127,55,.12);color:var(--ok)}
+ul{margin:4px 0;padding-left:18px;font-size:13px}small{color:var(--mut)}.empty{color:var(--mut);padding:14px 0}
+</style>
+</head>
+<body>
+<header><h1>Smart Scholarship Selection System</h1><p id="sub">UAS PBO 2026/2027 - Tema D13</p><p>Versi browser: logika seleksi dari kode Java proyek ini dijalankan langsung di halaman (tanpa server). Data tidak dikirim ke mana pun.</p></header>
+<main>
+<section>
+  <div class="card"><h2>Tambah pelamar</h2>
+    <label>ID / NIM</label><input type="text" id="id">
+    <label>Nama</label><input type="text" id="name">
+    <label>Email</label><input type="email" id="email">
+    <div class="row"><div><label>IPK (0-4)</label><input type="text" id="gpa" placeholder="3.50"></div>
+    <div><label>Semester</label><input type="number" id="semester" min="1" max="14"></div></div>
+    <label>Penghasilan orang tua / bulan (Rp)</label><input type="number" id="income" min="0">
+    <label>Jumlah organisasi</label><input type="number" id="org" min="0" value="0">
+    <label>Prestasi (satu per baris: Judul:TINGKAT)</label>
+    <textarea id="achievements" placeholder="Juara 1 Lomba Web:NASIONAL"></textarea>
+    <small>TINGKAT: KAMPUS, REGIONAL, NASIONAL, INTERNASIONAL</small>
+    <div class="chk"><input type="checkbox" id="docs" checked><span>Dokumen persyaratan lengkap</span></div>
+    <div class="bar" style="margin-top:12px"><button class="p" onclick="addApplicant()">Daftarkan</button></div>
+  </div>
+  <div class="card"><h2>Program beasiswa</h2>
+    <div id="cfg"></div>
+    <label>Ubah kuota (mengosongkan data)</label>
+    <div class="bar"><input type="number" id="quota" min="1" value="3" style="width:90px"><button onclick="resetQuota()">Terapkan</button></div>
+  </div>
+</section>
+<section>
+  <div id="msg"></div>
+  <div class="card"><div class="bar">
+    <button onclick="post('/api/sample','Data contoh dimuat')">Muat data contoh</button>
+    <button onclick="post('/api/verify','Verifikasi selesai')">Verifikasi</button>
+    <button class="p" onclick="post('/api/recommend','Perhitungan & rekomendasi selesai')">Hitung &amp; rekomendasi</button>
+    <button onclick="post('/api/save','File pelamar.csv dan hasil.csv diunduh')">Unduh CSV</button>
+  </div></div>
+  <div class="card"><h2>Peringkat &amp; hasil seleksi</h2><div class="wrap" id="rank"></div></div>
+  <div class="card"><h2>Semua pelamar</h2><div class="wrap" id="all"></div></div>
+</section>
+</main>
+<script>
+/* ===== Mesin seleksi (port dari kelas Java di src/beasiswa/) berjalan penuh di browser ===== */
+class InvalidDataException extends Error {}
+const LEVEL_POINTS={KAMPUS:10,REGIONAL:20,NASIONAL:35,INTERNASIONAL:50};
+
+class Achievement{                      // Achievement.java
+  constructor(title,level){
+    if(!title||!title.trim())throw new InvalidDataException('Judul prestasi kosong');
+    if(!(level in LEVEL_POINTS))throw new InvalidDataException('Tingkat prestasi tidak valid: '+level);
+    this.title=title;this.level=level}
+  get points(){return LEVEL_POINTS[this.level]}}
+
+class Applicant{                        // Person.java + Applicant.java (validasi = encapsulation)
+  constructor(id,name,email,gpa,income,semester,org,docs){
+    if(!id||!id.trim())throw new InvalidDataException('ID tidak boleh kosong');
+    if(!name||!name.trim())throw new InvalidDataException('Nama tidak boleh kosong');
+    if(!email||!email.includes('@'))throw new InvalidDataException('Format email tidak valid: '+email);
+    if(!(gpa>=0&&gpa<=4))throw new InvalidDataException('IPK harus 0.00 - 4.00, diterima: '+gpa);
+    if(!(income>=0))throw new InvalidDataException('Penghasilan tidak boleh negatif');
+    if(!(Number.isInteger(semester)&&semester>=1&&semester<=14))throw new InvalidDataException('Semester harus 1 - 14');
+    if(!(Number.isInteger(org)&&org>=0))throw new InvalidDataException('Jumlah organisasi tidak boleh negatif');
+    Object.assign(this,{id:id.trim(),name:name.trim(),email:email.trim(),gpa,income,semester,org,docs,achievements:[]})}
+  addAchievement(a){this.achievements.push(a)}}
+
+/* Kriteria (Criterion.java + turunannya): normalisasi 0-100 */
+class Criterion{constructor(name,weight){
+  if(weight<0||weight>1)throw new InvalidDataException('Bobot harus 0 - 1');this.name=name;this.weight=weight}
+  weighted(a){return this.normalize(a)*this.weight}}
+class GpaCriterion extends Criterion{constructor(w){super('IPK',w)}normalize(a){return a.gpa/4*100}}
+class IncomeCriterion extends Criterion{constructor(w,ceil){super('Penghasilan',w);this.ceil=ceil}
+  normalize(a){return Math.max(0,Math.min(100,(1-a.income/this.ceil)*100))}}
+class AchievementCriterion extends Criterion{constructor(w){super('Prestasi',w)}
+  normalize(a){return Math.min(100,a.achievements.reduce((s,x)=>s+x.points,0))}}
+class OrganizationCriterion extends Criterion{constructor(w){super('Organisasi',w)}
+  normalize(a){return Math.min(100,a.org*25)}}
+
+/* Aturan kelayakan (EligibilityRule.java + implementasinya) */
+const fmt=n=>Number(n).toLocaleString('id-ID');
+const MinGpaRule=m=>({ok:a=>a.gpa>=m,desc:'IPK minimal '+m.toFixed(2)});
+const MaxIncomeRule=m=>({ok:a=>a.income<=m,desc:'Penghasilan orang tua maksimal Rp'+fmt(m)});
+const MinSemesterRule=m=>({ok:a=>a.semester>=m,desc:'Semester minimal '+m});
+const DocumentRule=()=>({ok:a=>a.docs,desc:'Dokumen persyaratan lengkap'});
+
+class Scholarship{                      // Scholarship.java
+  constructor(name,quota){
+    if(!(quota>0))throw new InvalidDataException('Kuota harus lebih dari 0');
+    this.name=name;this.quota=quota;this.rules=[];this.criteria=[]}
+  score(a){
+    const t=this.criteria.reduce((s,c)=>s+c.weight,0);
+    if(Math.abs(t-1)>1e-9)throw new InvalidDataException('Total bobot harus 1.0, saat ini '+t);
+    return Math.round(this.criteria.reduce((s,c)=>s+c.weighted(a),0)*100)/100}}
+
+function defaultScholarship(q=3){       // SampleData.defaultScholarship
+  const s=new Scholarship('Beasiswa Prestasi Unsil 2026',q);
+  s.rules.push(MinGpaRule(3.0),MaxIncomeRule(5000000),MinSemesterRule(3),DocumentRule());
+  s.criteria.push(new GpaCriterion(.40),new IncomeCriterion(.25,5000000),new AchievementCriterion(.20),new OrganizationCriterion(.15));
+  return s}
+
+function sampleApplicants(){            // SampleData.applicants
+  const mk=(id,n,e,g,i,s,o,d,ach=[])=>{const a=new Applicant(id,n,e,g,i,s,o,d);ach.forEach(([t,l])=>a.addAchievement(new Achievement(t,l)));return a};
+  return [
+    mk('A001','Rina Maharani','rina@mail.com',3.85,1500000,5,2,true,[['Juara 1 Lomba Web Nasional','NASIONAL']]),
+    mk('A002','Budi Santoso','budi@mail.com',3.60,2500000,5,1,true,[['Juara 2 Hackathon Regional','REGIONAL']]),
+    mk('A003','Citra Dewi','citra@mail.com',3.90,4800000,7,3,true,[['Finalis ICPC Asia','INTERNASIONAL']]),
+    mk('A004','Dimas Pratama','dimas@mail.com',2.80,1000000,5,2,true),
+    mk('A005','Eka Putri','eka@mail.com',3.50,6500000,5,1,true),
+    mk('A006','Fajar Nugraha','fajar@mail.com',3.70,2000000,5,2,false),
+    mk('A007','Gita Lestari','gita@mail.com',3.40,3000000,2,1,true),
+    mk('A008','Hana Salsabila','hana@mail.com',3.55,2200000,3,2,true,[['Juara Harapan Lomba Kampus','KAMPUS']]),
+    mk('A009','Irfan Hakim','irfan@mail.com',3.30,3500000,4,4,true,[['Medali Perunggu Olimpiade Regional','REGIONAL']])]}
+
+class SelectionService{                 // SelectionService.java
+  constructor(s){this.scholarship=s;this.apps=new Map();this.counter=0}
+  register(a){
+    if(this.apps.has(a.id))throw new InvalidDataException('Pelamar dengan ID '+a.id+' sudah terdaftar');
+    this.apps.set(a.id,{applicant:a,order:++this.counter,status:'TERDAFTAR',score:0,rank:0,failed:[]})}
+  all(){return [...this.apps.values()]}
+  verifyAll(){
+    for(const x of this.all()){
+      x.failed=this.scholarship.rules.filter(r=>!r.ok(x.applicant)).map(r=>r.desc);
+      x.status=x.failed.length?'DITOLAK':'LOLOS_VERIFIKASI'}}
+  rank(){
+    const el=this.all().filter(x=>['LOLOS_VERIFIKASI','DIREKOMENDASIKAN','CADANGAN'].includes(x.status));
+    el.forEach(x=>x.score=this.scholarship.score(x.applicant));
+    el.sort((a,b)=>b.score-a.score||b.applicant.gpa-a.applicant.gpa||a.order-b.order);
+    el.forEach((x,i)=>x.rank=i+1);return el}
+  recommend(){
+    const r=this.rank();
+    r.forEach(x=>x.status=x.rank<=this.scholarship.quota?'DIREKOMENDASIKAN':'CADANGAN');return r}}
+
+/* ===== Antarmuka ===== */
+let svc=new SelectionService(defaultScholarship());
+const $=id=>document.getElementById(id);
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+const tag=s=>'<span class="tag '+s+'">'+s.replace('_',' ')+'</span>';
+function show(t,cls){const m=$('msg');m.className=cls;m.textContent=t;if(cls==='ok')setTimeout(()=>{m.className=''},3500)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function state(){
+  const s=svc.scholarship;
+  return {name:s.name,quota:s.quota,rules:s.rules.map(r=>r.desc),criteria:s.criteria.map(c=>({name:c.name,weight:c.weight})),
+    applications:svc.all().map(x=>({id:x.applicant.id,name:x.applicant.name,email:x.applicant.email,gpa:x.applicant.gpa,
+      income:x.applicant.income,semester:x.applicant.semester,org:x.applicant.org,docs:x.applicant.docs,
+      achievements:x.applicant.achievements.map(a=>a.title+' ('+a.level+')'),status:x.status,score:x.score,rank:x.rank,failed:x.failed}))}}
+function render(s){
+  $('sub').textContent=s.name+' | kuota '+s.quota+' penerima';
+  $('cfg').innerHTML='<b style="font-size:13px">Syarat kelayakan</b><ul>'+s.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'+
+   '<b style="font-size:13px">Bobot penilaian</b><ul>'+s.criteria.map(c=>'<li>'+esc(c.name)+': '+Math.round(c.weight*100)+'%</li>').join('')+'</ul>';
+  const ranked=s.applications.filter(a=>a.rank>0).sort((a,b)=>a.rank-b.rank);
+  $('rank').innerHTML=ranked.length?'<table><tr><th>#</th><th>ID</th><th>Nama</th><th>Nilai</th><th>Status</th></tr>'+
+    ranked.map(a=>'<tr><td>'+a.rank+'</td><td>'+esc(a.id)+'</td><td>'+esc(a.name)+'</td><td><b>'+a.score.toFixed(2)+'</b></td><td>'+tag(a.status)+'</td></tr>').join('')+'</table>'
+    :'<div class="empty">Belum ada peringkat. Klik "Hitung &amp; rekomendasi".</div>';
+  $('all').innerHTML=s.applications.length?'<table><tr><th>ID</th><th>Nama</th><th>IPK</th><th>Penghasilan</th><th>Sem</th><th>Org</th><th>Prestasi</th><th>Status</th></tr>'+
+    s.applications.map(a=>'<tr><td>'+esc(a.id)+'</td><td>'+esc(a.name)+'<br><small>'+esc(a.email)+'</small></td><td>'+a.gpa.toFixed(2)+'</td><td>'+rp(a.income)+'</td><td>'+a.semester+'</td><td>'+a.org+'</td><td>'+
+      (a.achievements.length?esc(a.achievements.join('; ')):'-')+(a.docs?'':'<br><small>dokumen tidak lengkap</small>')+'</td><td>'+tag(a.status)+
+      (a.failed.length?'<br><small>'+esc(a.failed.join('; '))+'</small>':'')+'</td></tr>').join('')+'</table>'
+    :'<div class="empty">Belum ada pelamar. Tambahkan atau muat data contoh.</div>'}
+
+function num(v,name,int){
+  const t=String(v).trim().replace(',','.');
+  if(t===''||isNaN(Number(t)))throw new InvalidDataException('Angka tidak valid: '+name);
+  const n=Number(t);if(int&&!Number.isInteger(n))throw new InvalidDataException('Angka tidak valid: '+name);return n}
+function download(name,lines){
+  const b=new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function saveCsv(){
+  const L=['id,nama,email,ipk,penghasilan,semester,organisasi,dokumen,prestasi'];
+  for(const x of svc.all()){const p=x.applicant;
+    L.push([p.id,p.name,p.email,p.gpa,p.income,p.semester,p.org,p.docs,
+      p.achievements.map(a=>a.title.replace(/[,|]/g,' ')+':'+a.level).join('|')].join(','))}
+  download('pelamar.csv',L);
+  const R=['peringkat,id,nama,nilai,status'];
+  svc.all().filter(x=>x.rank>0&&['DIREKOMENDASIKAN','CADANGAN'].includes(x.status)).sort((a,b)=>a.rank-b.rank)
+    .forEach(x=>R.push([x.rank,x.applicant.id,x.applicant.name,x.score,x.status].join(',')));
+  setTimeout(()=>download('hasil.csv',R),300)}
+
+function post(action,okMsg,body){
+  try{
+    const f=new URLSearchParams(body||'');
+    switch(action){
+      case '/api/sample':for(const a of sampleApplicants()){try{svc.register(a)}catch(e){}}break;
+      case '/api/verify':svc.verifyAll();break;
+      case '/api/recommend':svc.verifyAll();svc.recommend();break;
+      case '/api/reset':{const q=num(f.get('quota')||'3','kuota',true);svc=new SelectionService(defaultScholarship(q));break}
+      case '/api/save':saveCsv();break;
+      case '/api/applicants':{
+        const a=new Applicant(f.get('id')||'',f.get('name')||'',f.get('email')||'',num(f.get('gpa'),'IPK'),
+          num(f.get('income'),'penghasilan',true),num(f.get('semester'),'semester',true),num(f.get('org')||'0','organisasi',true),f.get('docs')==='on');
+        for(const line of (f.get('achievements')||'').split('\n')){
+          if(!line.trim())continue;const i=line.lastIndexOf(':');
+          if(i<0)throw new InvalidDataException('Format prestasi: Judul:TINGKAT (KAMPUS/REGIONAL/NASIONAL/INTERNASIONAL)');
+          a.addAchievement(new Achievement(line.slice(0,i).trim(),line.slice(i+1).trim().toUpperCase()))}
+        svc.register(a);break}
+    }
+    render(state());show(okMsg,'ok');return true
+  }catch(e){show(e.message,'err');return false}}
+function addApplicant(){
+  const f=new URLSearchParams();
+  ['id','name','email','gpa','semester','income','org','achievements'].forEach(k=>f.set(k,$(k).value));
+  f.set('docs',$('docs').checked?'on':'off');
+  if(post('/api/applicants','Pelamar terdaftar',f.toString())){
+    ['id','name','email','gpa','semester','income','achievements'].forEach(k=>$(k).value='');$('org').value='0'}}
+function resetQuota(){if(confirm('Mengubah kuota akan mengosongkan seluruh data pelamar. Lanjutkan?'))post('/api/reset','Program dibuat ulang','quota='+encodeURIComponent($('quota').value))}
+render(state());
+</script>
+
+</body>
+</html>

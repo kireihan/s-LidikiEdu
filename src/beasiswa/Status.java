@@ -1,0 +1,3 @@
+package beasiswa;
+
+public enum Status { TERDAFTAR, LOLOS_VERIFIKASI, DITOLAK, DIREKOMENDASIKAN, CADANGAN }
