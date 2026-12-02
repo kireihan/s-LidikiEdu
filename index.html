@@ -239,13 +239,13 @@ function sampleApplicants(){            // SampleData.applicants
   return [
     mk('A001','Rina Maharani','rina@mail.com',3.85,1500000,5,2,true,[['Juara 1 Lomba Web Nasional','NASIONAL']]),
     mk('A002','Budi Santoso','budi@mail.com',3.60,2500000,5,1,true,[['Juara 2 Hackathon Regional','REGIONAL']]),
-    mk('A003','Citra Dewi','citra@mail.com',3.90,4800000,7,3,true,[['Finalis ICPC Asia','INTERNASIONAL']]),
-    mk('A004','Dimas Pratama','dimas@mail.com',2.80,1000000,5,2,true),
+    mk('A003','Citra Dewi','citra@mail.com',3.90,4000000,7,3,true,[['Finalis ICPC Asia','INTERNASIONAL']]),
+    mk('A004','Dimas Pratama','dimas@mail.com',2.80,1500000,5,2,true),
     mk('A005','Eka Putri','eka@mail.com',3.50,6500000,5,1,true),
-    mk('A006','Fajar Nugraha','fajar@mail.com',3.70,2000000,5,2,false),
-    mk('A007','Gita Lestari','gita@mail.com',3.40,3000000,2,1,true),
-    mk('A008','Hana Salsabila','hana@mail.com',3.55,2200000,3,2,true,[['Juara Harapan Lomba Kampus','KAMPUS']]),
-    mk('A009','Irfan Hakim','irfan@mail.com',3.30,3500000,4,4,true,[['Medali Perunggu Olimpiade Regional','REGIONAL']])]}
+    mk('A006','Fajar Nugraha','fajar@mail.com',3.70,2500000,5,2,false),
+    mk('A007','Gita Lestari','gita@mail.com',3.40,4000000,2,1,true),
+    mk('A008','Hana Salsabila','hana@mail.com',3.55,2500000,3,2,true,[['Juara Harapan Lomba Kampus','KAMPUS']]),
+    mk('A009','Irfan Hakim','irfan@mail.com',3.30,4000000,4,4,true,[['Medali Perunggu Olimpiade Regional','REGIONAL']])]}
 
 class SelectionService{                 // SelectionService.java
   constructor(s){this.scholarship=s;this.apps=new Map();this.counter=0}
@@ -284,7 +284,7 @@ function download(name,lines){
 function saveCsv(){
   const L=['id,nama,email,ipk,penghasilan,semester,organisasi,dokumen,prestasi'];
   for(const x of svc.all()){const p=x.applicant;
-    L.push([p.id,p.name,p.email,p.gpa,p.income,p.semester,p.org,p.docs,
+    L.push([p.id,p.name,p.email,p.gpa,incLabel(p.income),p.semester,p.org,p.docs,
       p.achievements.map(a=>a.title.replace(/[,|]/g,' ')+':'+a.level).join('|')].join(','))}
   download('pelamar.csv',L);
   const R=['peringkat,id,nama,nilai,status'];
@@ -317,8 +317,9 @@ function post(action,okMsg,body){
 let svc=new SelectionService(defaultScholarship());
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+const incLabel=n=>Object.keys(INCOME).find(k=>INCOME[k]===Number(n))||rp(n);
 const STATUS={TERDAFTAR:'Terdaftar',LOLOS_VERIFIKASI:'Lolos verifikasi',DITOLAK:'Ditolak',DIREKOMENDASIKAN:'Direkomendasikan',CADANGAN:'Cadangan'};
-const INCOME={'< Rp500.000':499999,'Rp500.000 - Rp1.000.000':750000,'Rp1.000.000 - Rp2.000.000':1500000,'Rp2.000.000 - Rp3.000.000':2500000,'Rp3.000.000 - Rp5.000.000':4000000,'> Rp5.000.000':6500000};
+const INCOME={'< Rp500.000':250000,'Rp500.000 - Rp1.000.000':750000,'Rp1.000.000 - Rp2.000.000':1500000,'Rp2.000.000 - Rp3.000.000':2500000,'Rp3.000.000 - Rp5.000.000':4000000,'> Rp5.000.000':6500000};
 const LEVELS=[['KAMPUS','Kampus'],['REGIONAL','Regional'],['NASIONAL','Nasional'],['INTERNASIONAL','Internasional']];
 const FILTERS=['Semua','Direkomendasikan','Cadangan','Ditolak'];
 const STEPS=['Muat data contoh','Verifikasi','Hitung & rekomendasi','Unduh CSV'];
@@ -400,7 +401,7 @@ function render(s){
   $('count').textContent=A.length+' pelamar terdaftar dalam program';
   const vis=A.filter(a=>filter==='Semua'||STATUS[a.status]===filter);
   $('all').innerHTML=vis.length?'<div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama</th><th>IPK</th><th>Penghasilan</th><th>Sem</th><th>Org</th><th>Prestasi</th><th>Status</th></tr></thead><tbody>'+
-    vis.map(a=>'<tr><td><b>'+esc(a.id)+'</b></td><td><strong>'+esc(a.name)+'</strong><small>'+esc(a.email)+'</small></td><td>'+a.gpa.toFixed(2)+'</td><td>'+rp(a.income)+'</td><td>'+a.semester+'</td><td>'+a.org+'</td><td>'+
+    vis.map(a=>'<tr><td><b>'+esc(a.id)+'</b></td><td><strong>'+esc(a.name)+'</strong><small>'+esc(a.email)+'</small></td><td>'+a.gpa.toFixed(2)+'</td><td>'+incLabel(a.income)+'</td><td>'+a.semester+'</td><td>'+a.org+'</td><td>'+
       (a.achievements.length?esc(a.achievements.join('; ')):'—')+(a.docs?'':'<small class="error-text">dokumen tidak lengkap</small>')+'</td><td>'+badge(a.status)+(a.failed.length?'<small class="error-text">'+esc(a.failed.join('; '))+'</small>':'')+'</td></tr>').join('')+'</tbody></table></div>'
     :A.length?'<div class="empty"><h3>Tidak ada data</h3><p>Tidak ada pelamar dengan status “'+esc(filter)+'”.</p></div>'
     :'<div class="empty"><h3>Belum ada pelamar</h3><p>Tambahkan pelamar atau muat data contoh untuk memulai.</p><div><button class="btn primary" onclick="runStep(0)">Muat data contoh</button><button class="btn secondary" onclick="focusForm()">Tambah manual</button></div></div>'}

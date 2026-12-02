@@ -45,7 +45,13 @@ public class Main {
         System.out.print("Nama: "); String n = in.nextLine();
         System.out.print("Email: "); String e = in.nextLine();
         System.out.print("IPK: "); double g = Double.parseDouble(in.nextLine());
-        System.out.print("Penghasilan ortu/bulan: "); long inc = Long.parseLong(in.nextLine());
+        IncomeRange[] rs = IncomeRange.values();
+        System.out.println("Penghasilan ortu/bulan:");
+        for (int i = 0; i < rs.length; i++) System.out.println("  " + (i + 1) + ". " + rs[i].getLabel());
+        System.out.print("Pilih (1-" + rs.length + "): ");
+        int pick = Integer.parseInt(in.nextLine().trim());
+        if (pick < 1 || pick > rs.length) throw new InvalidDataException("Pilihan penghasilan tidak valid");
+        IncomeRange inc = rs[pick - 1];
         System.out.print("Semester: "); int sm = Integer.parseInt(in.nextLine());
         System.out.print("Jumlah organisasi: "); int org = Integer.parseInt(in.nextLine());
         System.out.print("Dokumen lengkap (true/false): "); boolean d = Boolean.parseBoolean(in.nextLine());

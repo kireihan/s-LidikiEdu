@@ -7,24 +7,24 @@ import java.util.List;
 /** Calon penerima beasiswa. Atribut private dengan validasi (Encapsulation). */
 public class Applicant extends Person {
     private double gpa;
-    private long monthlyIncome;
+    private IncomeRange incomeRange;
     private int semester;
     private int organizationCount;
     private boolean documentsComplete;
     private final List<Achievement> achievements = new ArrayList<>(); // Composition
 
-    public Applicant(String id, String name, String email, double gpa, long monthlyIncome,
+    public Applicant(String id, String name, String email, double gpa, IncomeRange incomeRange,
                      int semester, int organizationCount, boolean documentsComplete) {
         super(id, name, email);
         setGpa(gpa);
-        setMonthlyIncome(monthlyIncome);
+        setIncomeRange(incomeRange);
         setSemester(semester);
         setOrganizationCount(organizationCount);
         this.documentsComplete = documentsComplete;
     }
 
     public double getGpa() { return gpa; }
-    public long getMonthlyIncome() { return monthlyIncome; }
+    public IncomeRange getIncomeRange() { return incomeRange; }
     public int getSemester() { return semester; }
     public int getOrganizationCount() { return organizationCount; }
     public boolean isDocumentsComplete() { return documentsComplete; }
@@ -34,9 +34,9 @@ public class Applicant extends Person {
         if (gpa < 0.0 || gpa > 4.0) throw new InvalidDataException("IPK harus 0.00 - 4.00, diterima: " + gpa);
         this.gpa = gpa;
     }
-    public void setMonthlyIncome(long income) {
-        if (income < 0) throw new InvalidDataException("Penghasilan tidak boleh negatif");
-        this.monthlyIncome = income;
+    public void setIncomeRange(IncomeRange range) {
+        if (range == null) throw new InvalidDataException("Range penghasilan harus dipilih");
+        this.incomeRange = range;
     }
     public void setSemester(int semester) {
         if (semester < 1 || semester > 14) throw new InvalidDataException("Semester harus 1 - 14");

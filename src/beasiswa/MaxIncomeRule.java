@@ -1,9 +1,9 @@
 package beasiswa;
 
 public class MaxIncomeRule implements EligibilityRule {
-    private final long maxIncome;
-    public MaxIncomeRule(long maxIncome) { this.maxIncome = maxIncome; }
-    public long getMaxIncome() { return maxIncome; }
-    @Override public boolean isSatisfiedBy(Applicant a) { return a.getMonthlyIncome() <= maxIncome; }
-    @Override public String getDescription() { return "Penghasilan orang tua maksimal Rp" + String.format("%,d", maxIncome); }
+    private final IncomeRange maxRange;
+    public MaxIncomeRule(IncomeRange maxRange) { this.maxRange = maxRange; }
+    public IncomeRange getMaxRange() { return maxRange; }
+    @Override public boolean isSatisfiedBy(Applicant a) { return a.getIncomeRange().compareTo(maxRange) <= 0; }
+    @Override public String getDescription() { return "Penghasilan orang tua maksimal kategori " + maxRange.getLabel(); }
 }

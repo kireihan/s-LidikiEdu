@@ -19,7 +19,7 @@ public class CsvRepository {
                 ach.append(x.getTitle().replace(',', ' ').replace('|', ' ')).append(':').append(x.getLevel());
             }
             lines.add(String.join(",", a.getId(), a.getName(), a.getEmail(), String.valueOf(a.getGpa()),
-                    String.valueOf(a.getMonthlyIncome()), String.valueOf(a.getSemester()),
+                    a.getIncomeRange().name(), String.valueOf(a.getSemester()),
                     String.valueOf(a.getOrganizationCount()), String.valueOf(a.isDocumentsComplete()), ach.toString()));
         }
         Files.write(path, lines);
@@ -30,7 +30,7 @@ public class CsvRepository {
         List<String> lines = Files.readAllLines(path);
         for (int i = 1; i < lines.size(); i++) {
             String[] p = lines.get(i).split(",", -1);
-            Applicant a = new Applicant(p[0], p[1], p[2], Double.parseDouble(p[3]), Long.parseLong(p[4]),
+            Applicant a = new Applicant(p[0], p[1], p[2], Double.parseDouble(p[3]), IncomeRange.fromLabel(p[4]),
                     Integer.parseInt(p[5]), Integer.parseInt(p[6]), Boolean.parseBoolean(p[7]));
             if (p.length > 8 && !p[8].isBlank()) {
                 for (String s : p[8].split("\\|")) {

@@ -58,7 +58,7 @@ public class WebMain {
             case "/api/applicants" -> {
                 Applicant a = new Applicant(f.getOrDefault("id", "").trim(), f.get("name"), f.get("email"),
                         Double.parseDouble(f.getOrDefault("gpa", "").trim().replace(',', '.')),
-                        Long.parseLong(f.getOrDefault("income", "").trim()),
+                        IncomeRange.fromLabel(f.getOrDefault("income", "")),
                         Integer.parseInt(f.getOrDefault("semester", "").trim()),
                         Integer.parseInt(f.getOrDefault("org", "0").trim()),
                         "on".equals(f.get("docs")) || "true".equals(f.get("docs")));
@@ -111,7 +111,7 @@ public class WebMain {
             Application a = apps.get(i); Applicant p = a.getApplicant();
             b.append(i > 0 ? "," : "").append("{\"id\":\"").append(esc(p.getId())).append("\",\"name\":\"").append(esc(p.getName()))
              .append("\",\"email\":\"").append(esc(p.getEmail())).append("\",\"gpa\":").append(p.getGpa())
-             .append(",\"income\":").append(p.getMonthlyIncome()).append(",\"semester\":").append(p.getSemester())
+             .append(",\"income\":\"").append(esc(p.getIncomeRange().getLabel())).append("\"").append(",\"semester\":").append(p.getSemester())
              .append(",\"org\":").append(p.getOrganizationCount()).append(",\"docs\":").append(p.isDocumentsComplete())
              .append(",\"achievements\":[");
             for (int k = 0; k < p.getAchievements().size(); k++) {
