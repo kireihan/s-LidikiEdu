@@ -127,6 +127,19 @@ input, select { color: var(--navy); }
   .form-grid.id-name, .form-grid.three { grid-template-columns: 1fr; }.score-details { grid-template-columns: 1fr 1fr; }.toast { width: calc(100% - 28px); right: 14px; top: 82px; }
 }
 
+[hidden]{display:none!important}
+.auth{min-height:calc(100vh - 82px);display:grid;place-items:center;padding:24px}
+.auth-card{width:min(420px,100%);background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #234a8720;padding:26px}
+.auth-card h2{margin:18px 0 4px;font-size:18px}.auth-card .sub{margin:0 0 6px;color:var(--muted);font-size:12px}
+.auth-card .filters button{flex:1;font-size:11px;padding:9px}
+.auth-card label{display:block;margin-top:11px;color:#3a4d70;font-size:11px;font-weight:700}
+.auth-card input{width:100%;height:40px;margin-top:5px;border:1px solid #cfdbed;border-radius:8px;padding:0 11px;outline:none;font-size:12px}
+.auth-card input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1a6dff12}
+.auth-err{min-height:16px;margin-top:12px;color:#b42335;font-size:11px;font-weight:600}
+.auth-link{background:none;border:0;color:var(--blue-dark);font-size:11px;font-weight:700;margin-top:12px;padding:0}
+.role-chip{color:var(--blue-dark);background:#eef4ff;border:1px solid #d8e6ff;border-radius:999px;padding:7px 12px;font-size:11px;font-weight:700}
+.msg-box{padding:18px 20px}.msg-box p{margin:0 0 10px;font-size:12px;line-height:1.6;color:#334466}
+@media (max-width:680px){.role-chip{display:none}}
 </style>
 </head>
 <body>
@@ -134,10 +147,10 @@ input, select { color: var(--navy); }
 <header class="topbar"><div class="header-content">
   <div class="brand"><div class="logo" data-ic="cap:25"></div><div><h1>Smart Scholarship Selection</h1><p id="sub">Seleksi beasiswa berbasis skor</p></div></div>
   <div class="program-chip"><span id="pname"></span><i></i><em id="pq" style="font-style:normal"></em></div>
-  <div class="header-actions"><div class="privacy"><span data-ic="lock:15"></span><span>Data diproses<br>di browser</span></div>
-    <button class="btn primary" onclick="focusForm()"><span data-ic="plus"></span>Tambah pelamar</button></div>
+  <div class="header-actions" id="topActions" hidden><div class="privacy"><span data-ic="lock:15"></span><span>Data diproses<br>di browser</span></div>
+    <span class="role-chip" id="uname"></span><button class="btn secondary" onclick="logout()"><span data-ic="out:16"></span>Keluar</button></div>
 </div></header>
-<main>
+<main id="adminView" hidden>
   <section class="stats-grid" id="stats"></section>
   <section class="stepper" id="stepper"></section>
   <div class="dashboard-grid">
@@ -155,14 +168,14 @@ input, select { color: var(--navy); }
     </div>
     <aside>
       <section class="card form-card">
-        <div class="card-header"><div><h2>Tambah pelamar</h2><p>Isi data calon penerima beasiswa</p></div></div>
+        <div class="card-header"><div><h2>Formulir pendaftaran</h2><p>Lengkapi data untuk mengikuti seleksi</p></div></div>
         <div class="form-grid id-name"><label>ID / NIM<input id="id" type="text" placeholder="A010"></label><label>Nama lengkap<input id="name" type="text" placeholder="Nama mahasiswa"></label></div>
         <label>Email<input id="email" type="email" placeholder="nama@email.com"></label>
         <div class="form-grid three"><label>IPK<input id="gpa" type="text" placeholder="3.50"></label><label>Semester<input id="semester" type="number" min="1" max="14" placeholder="5"></label><label>Organisasi<input id="org" type="number" min="0" value="0"></label></div>
         <label>Penghasilan orang tua / bulan<select id="income"></select></label>
         <div id="achievements" class="achievements"><span class="field-label">Prestasi</span><div id="achRows"></div><button type="button" class="add-link" onclick="addAch()"><span data-ic="plus:14"></span>Tambah prestasi</button></div>
         <label class="toggle-row"><span><b>Dokumen persyaratan lengkap</b><small>Pastikan seluruh dokumen sudah tersedia</small></span><input id="docs" type="checkbox" checked><i></i></label>
-        <button class="btn primary wide" onclick="addApplicant()">Daftarkan pelamar</button>
+        <button class="btn primary wide" onclick="addApplicant()">Kirim pendaftaran</button>
       </section>
       <section class="card program-card">
         <div class="card-header"><div><h2>Program beasiswa</h2><p id="pname2"></p></div></div>
@@ -174,6 +187,24 @@ input, select { color: var(--navy); }
     </aside>
   </div>
 </main>
+<section id="auth" class="auth" hidden><div class="auth-card">
+  <div class="filters"><button id="tabPel" class="selected" onclick="authTab('pelamar')">Pelamar</button><button id="tabAdm" onclick="authTab('admin')">Admin</button></div>
+  <h2 id="authTitle">Portal pelamar</h2><p class="sub" id="authSub">Masuk atau buat akun untuk mendaftar beasiswa.</p>
+  <form id="fPel" onsubmit="loginPel(event)">
+    <div id="regFields" hidden><label>Nama lengkap<input id="lname" autocomplete="name"></label><label>Email<input id="lemail" type="email" autocomplete="email"></label></div>
+    <label>ID / NIM<input id="lid" autocomplete="username"></label>
+    <label>Password<input id="lpw" type="password" autocomplete="current-password"></label>
+    <button class="btn primary wide" id="pSubmit">Masuk</button>
+    <button type="button" class="auth-link" id="regLink" onclick="regMode(authMode==='login')">Belum punya akun? Daftar</button>
+  </form>
+  <form id="fAdm" onsubmit="loginAdm(event)" hidden>
+    <label>Username<input id="auser" autocomplete="username"></label>
+    <label>Password<input id="apw" type="password" autocomplete="current-password"></label>
+    <button class="btn primary wide">Masuk sebagai admin</button>
+  </form>
+  <div class="auth-err" id="authErr" role="alert"></div>
+</div></section>
+<main id="pelamarView" hidden><div class="dashboard-grid"><div id="pelStatus"></div><aside id="pelFormSlot"></aside></div></main>
 <div id="toast"></div><div id="modal"></div>
 </div>
 <script>
@@ -294,6 +325,7 @@ function saveCsv(){
 
 function post(action,okMsg,body){
   try{
+    const need=action==='/api/applicants'?'pelamar':'admin';if(!session||session.role!==need)throw new InvalidDataException('Aksi ini hanya untuk '+need);
     const f=new URLSearchParams(body||'');
     switch(action){
       case '/api/sample':for(const a of sampleApplicants()){try{svc.register(a)}catch(e){}}break;
@@ -310,7 +342,7 @@ function post(action,okMsg,body){
           a.addAchievement(new Achievement(line.slice(0,i).trim(),line.slice(i+1).trim().toUpperCase()))}
         svc.register(a);break}
     }
-    render(state());show(okMsg,'ok');return true
+    persist();render(state());if(session.role==='pelamar')renderPelamar();show(okMsg,'ok');return true
   }catch(e){show(e.message,'err');return false}}
 
 /* ===== Antarmuka (tampilan baru) ===== */
@@ -334,7 +366,7 @@ const ICONS={
  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-5"/>',
  award:'<circle cx="12" cy="8" r="5"/><path d="m8.5 12-2 9 5.5-3 5.5 3-2-9"/>',
  chart:'<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',chevron:'<path d="m9 18 6-6-6-6"/>',
- info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>'};
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>'};
 const ic=(n,s=18)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';
 const badge=s=>'<span class="badge badge-'+s.toLowerCase()+'">'+STATUS[s]+'</span>';
 
@@ -354,9 +386,10 @@ function doConfirm(){
   else post('/api/reset','Kuota diterapkan, data pelamar dikosongkan','quota='+encodeURIComponent($('quota').value))}
 function resetQuota(){ask({type:'quota'})}
 function deleteApplicant(id,name){
+  if(!session||session.role!=='admin')return;
   svc.apps.delete(id);
   if(svc.all().some(x=>x.rank>0)){svc.verifyAll();svc.recommend()}   // rapikan ulang peringkat
-  openRow=null;render(state());show('Pelamar '+name+' berhasil dihapus','ok')}
+  openRow=null;persist();render(state());show('Pelamar '+name+' berhasil dihapus','ok')}
 
 /* ---- Stepper ---- */
 function runStep(i){[
@@ -404,7 +437,7 @@ function render(s){
     vis.map(a=>'<tr><td><b>'+esc(a.id)+'</b></td><td><strong>'+esc(a.name)+'</strong><small>'+esc(a.email)+'</small></td><td>'+a.gpa.toFixed(2)+'</td><td>'+incLabel(a.income)+'</td><td>'+a.semester+'</td><td>'+a.org+'</td><td>'+
       (a.achievements.length?esc(a.achievements.join('; ')):'—')+(a.docs?'':'<small class="error-text">dokumen tidak lengkap</small>')+'</td><td>'+badge(a.status)+(a.failed.length?'<small class="error-text">'+esc(a.failed.join('; '))+'</small>':'')+'</td></tr>').join('')+'</tbody></table></div>'
     :A.length?'<div class="empty"><h3>Tidak ada data</h3><p>Tidak ada pelamar dengan status “'+esc(filter)+'”.</p></div>'
-    :'<div class="empty"><h3>Belum ada pelamar</h3><p>Tambahkan pelamar atau muat data contoh untuk memulai.</p><div><button class="btn primary" onclick="runStep(0)">Muat data contoh</button><button class="btn secondary" onclick="focusForm()">Tambah manual</button></div></div>'}
+    :'<div class="empty"><h3>Belum ada pelamar</h3><p>Muat data contoh atau tunggu pelamar mendaftar lewat akun mereka.</p><div><button class="btn primary" onclick="runStep(0)">Muat data contoh</button></div></div>'}
 
 /* ---- Interaksi ---- */
 document.addEventListener('click',e=>{
@@ -422,6 +455,7 @@ function rmAch(b){const r=$('achRows').children;if(r.length>1)b.closest('.achiev
 function addApplicant(){
   const f=new URLSearchParams();
   ['id','name','email','gpa','semester','org'].forEach(k=>f.set(k,$(k).value));
+  if(session&&session.role==='pelamar')f.set('id',session.id);
   f.set('income',INCOME[$('income').value]??0);
   f.set('achievements',[...document.querySelectorAll('#achRows .achievement-row')].map(r=>{
     const t=r.querySelector('input').value.trim();return t?t+':'+r.querySelector('select').value:''}).filter(Boolean).join('\n'));
@@ -430,11 +464,76 @@ function addApplicant(){
     ['id','name','email','gpa','semester'].forEach(k=>$(k).value='');
     $('org').value='0';$('docs').checked=true;$('income').selectedIndex=2;$('achRows').innerHTML=achRow()}}
 
+/* ---- Login & pemisahan peran (Pelamar / Admin) ---- */
+/* Catatan: situs statis tidak punya server, jadi ini pembatas tampilan untuk demo, bukan keamanan sungguhan. */
+const ADMIN={user:'admin',hash:'6550dcab358bdff026c739b8e00ebb5f1f86b216a1e056af8dff4abc9f28659c'};
+let session=null,authMode='login';
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lidiki:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function persist(){const all=svc.all();LS.set('lidiki.data',{quota:svc.scholarship.quota,stage:all.some(x=>x.rank>0)?2:all.some(x=>x.status!=='TERDAFTAR')?1:0,
+  apps:all.map(x=>{const p=x.applicant;return{id:p.id,name:p.name,email:p.email,gpa:p.gpa,income:p.income,semester:p.semester,org:p.org,docs:p.docs,ach:p.achievements.map(a=>[a.title,a.level])}})})}
+function restore(){const d=LS.get('lidiki.data',null);if(!d)return;
+  try{const n=new SelectionService(defaultScholarship(d.quota));
+    for(const o of d.apps){const a=new Applicant(o.id,o.name,o.email,o.gpa,o.income,o.semester,o.org,o.docs);o.ach.forEach(([t,l])=>a.addAchievement(new Achievement(t,l)));n.register(a)}
+    if(d.stage>=1)n.verifyAll();if(d.stage>=2)n.recommend();svc=n}catch(e){}}
+function authTab(r){const p=r==='pelamar';
+  $('tabPel').classList.toggle('selected',p);$('tabAdm').classList.toggle('selected',!p);
+  $('fPel').hidden=!p;$('fAdm').hidden=p;$('authErr').textContent='';
+  $('authTitle').textContent=p?'Portal pelamar':'Portal admin';
+  $('authSub').textContent=p?'Masuk atau buat akun untuk mendaftar beasiswa.':'Khusus pengelola seleksi beasiswa.'}
+function regMode(on){authMode=on?'reg':'login';$('regFields').hidden=!on;$('pSubmit').textContent=on?'Buat akun':'Masuk';
+  $('regLink').textContent=on?'Sudah punya akun? Masuk':'Belum punya akun? Daftar';$('authErr').textContent=''}
+async function loginPel(e){e.preventDefault();
+  try{const id=$('lid').value.trim(),pw=$('lpw').value;
+    if(!id||!pw)throw new InvalidDataException('ID/NIM dan password wajib diisi');
+    const users=LS.get('lidiki.users',{});
+    if(authMode==='reg'){
+      const name=$('lname').value.trim(),email=$('lemail').value.trim();
+      if(!name)throw new InvalidDataException('Nama tidak boleh kosong');
+      if(!email.includes('@'))throw new InvalidDataException('Format email tidak valid');
+      if(pw.length<6)throw new InvalidDataException('Password minimal 6 karakter');
+      if(users[id])throw new InvalidDataException('ID/NIM sudah terdaftar, silakan masuk');
+      users[id]={name,email,hash:await sha(pw)};LS.set('lidiki.users',users);
+      startSession({role:'pelamar',id,name,email})}
+    else{const u=users[id];
+      if(!u||u.hash!==await sha(pw))throw new InvalidDataException('ID/NIM atau password salah');
+      startSession({role:'pelamar',id,name:u.name,email:u.email})}
+  }catch(err){$('authErr').textContent=err.message}}
+async function loginAdm(e){e.preventDefault();
+  try{if($('auser').value.trim()!==ADMIN.user||await sha($('apw').value)!==ADMIN.hash)throw new InvalidDataException('Username atau password admin salah');
+    startSession({role:'admin',id:'admin',name:'Administrator'})}
+  catch(err){$('authErr').textContent=err.message}}
+function clearAuth(){['lid','lpw','lname','lemail','auser','apw','id','name','email','gpa','semester'].forEach(k=>$(k).value='');$('id').readOnly=false;regMode(false);authTab('pelamar')}
+function startSession(s){session=s;try{sessionStorage.setItem('lidiki.session',JSON.stringify(s))}catch(e){}clearAuth();openRow=null;search='';$('search').value='';filter='Semua';enter()}
+function logout(){session=null;try{sessionStorage.removeItem('lidiki.session')}catch(e){}clearAuth();hideToast();enter()}
+function enter(){restore();
+  const a=!!session&&session.role==='admin',p=!!session&&session.role==='pelamar';
+  $('auth').hidden=!!session;$('adminView').hidden=!a;$('pelamarView').hidden=!p;$('topActions').hidden=!session;
+  $('uname').textContent=session?(a?'Admin':session.name+' · '+session.id):'';
+  render(state());if(p)renderPelamar()}
+const MSG={TERDAFTAR:'Data pendaftaranmu sudah kami terima dan sedang menunggu verifikasi dari admin.',LOLOS_VERIFIKASI:'Kamu lolos verifikasi persyaratan. Hasil seleksi muncul setelah admin menghitung peringkat.',DITOLAK:'Maaf, pendaftaranmu belum memenuhi persyaratan berikut:',DIREKOMENDASIKAN:'Selamat! Kamu direkomendasikan sebagai penerima beasiswa.',CADANGAN:'Kamu masuk daftar cadangan. Jika ada penerima yang mundur, kamu bisa naik.'};
+function renderPelamar(){
+  const s=state(),me=s.applications.find(a=>a.id===session.id);
+  document.querySelector('.form-card').hidden=!!me;
+  if(!me){$('id').value=session.id;$('id').readOnly=true;if(!$('name').value)$('name').value=session.name;if(!$('email').value)$('email').value=session.email}
+  let b;
+  if(!me)b='<p>Kamu belum mengisi formulir pendaftaran. Lengkapi datamu di formulir untuk mengikuti seleksi.</p>';
+  else{b='<p>'+MSG[me.status]+'</p>';
+    if(me.failed.length)b+='<ul class="requirements">'+me.failed.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>';
+    if(me.rank>0)b+='<p><b>Peringkat '+me.rank+'</b> · Nilai akhir <b>'+me.score.toFixed(2)+'</b></p>';
+    b+='<p style="color:var(--muted);font-size:11px">IPK '+me.gpa.toFixed(2)+' · Semester '+me.semester+' · Organisasi '+me.org+' · Penghasilan '+esc(incLabel(me.income))+' · Dokumen '+(me.docs?'lengkap':'belum lengkap')+'</p>'}
+  $('pelStatus').innerHTML='<section class="card"><div class="card-header"><div><h2>Status pendaftaran</h2><p>'+esc(s.name)+' · Kuota '+s.quota+' penerima</p></div>'+(me?badge(me.status):'')+'</div><div class="msg-box">'+b+'</div></section>'+
+    '<section class="card"><div class="card-header"><div><h2>Syarat kelayakan</h2></div></div><div class="msg-box"><ul class="requirements">'+s.rules.map(r=>'<li><span>'+ic('check',13)+'</span>'+esc(r)+'</li>').join('')+'</ul></div></section>'}
+function boot(){
+  $('pelFormSlot').appendChild(document.querySelector('.form-card'));
+  try{session=JSON.parse(sessionStorage.getItem('lidiki.session'))}catch(e){session=null}
+  enter()}
+
 /* ---- Inisialisasi ---- */
 document.querySelectorAll('[data-ic]').forEach(e=>{const [n,sz]=e.dataset.ic.split(':');e.innerHTML=ic(n,+sz||18)});
 $('income').innerHTML=Object.keys(INCOME).map(k=>'<option>'+k+'</option>').join('');$('income').selectedIndex=2;
 $('achRows').innerHTML=achRow();
-render(state());
+boot();
 </script>
 </body>
 </html>
