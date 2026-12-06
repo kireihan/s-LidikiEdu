@@ -5,7 +5,7 @@ Di sini kami mengembangkan sistem seleksi beasiswa cerdas untuk tema **D13: Smar
 
 - 🌐 **Live Demo (GitHub Pages):** https://kireihan.github.io/s-LidikiEdu/ *(tampilan web demo / preview antarmuka)*
 - 🎬 **Video Demonstrasi:** `[Masukkan Link YouTube / Google Drive di sini]`
-- 🏫 **Kelas / Kelompok:** `Kelas C` — `[Nama Kelompok]`
+- 🏫 **Kelas** `Kelas C`
 
 ---
 
