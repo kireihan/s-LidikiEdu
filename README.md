@@ -56,7 +56,7 @@ s-LidikiEdu/
 
 Halaman demo sekarang punya dua portal dengan login terpisah:
 
-- **Pelamar:** buat akun (ID/NIM + password), lalu isi formulir pendaftaran dan pantau status/peringkat sendiri.
-- **Admin:** login dengan akun `admin` (password demo: `admin123`) untuk memuat data, verifikasi, hitung peringkat, hapus pelamar, dan ubah kuota.
+- Pelamar: buat akun (ID/NIM + password), lalu isi formulir pendaftaran dan pantau status/peringkat sendiri.
+- Admin: login dengan akun `admin` (password demo: `admin123`) untuk memuat data, verifikasi, hitung peringkat, hapus pelamar, dan ubah kuota.
 
 > ⚠️ Demo ini berjalan penuh di browser (GitHub Pages), jadi login hanya membatasi tampilan dan data disimpan di `localStorage`. Untuk keamanan sungguhan, autentikasi perlu dipindah ke server (misalnya `WebMain.java`).
