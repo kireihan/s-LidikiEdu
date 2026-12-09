@@ -3,7 +3,7 @@
 Halo! Selamat datang di *repository* proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Semester Ganjil 2026/2027 🌷💻  
 Di sini kami mengembangkan sistem seleksi beasiswa cerdas untuk tema **D13: Smart Scholarship Selection System** ✨
 
-- 🌐 **Live Demo (GitHub Pages):** https://kireihan.github.io/s-LidikiEdu/ *(tampilan web demo / preview antarmuka)*
+- 🌐 **Live Demo (GitHub Pages):** https://kireihan.github.io/s-LidikiEdu/ 
 - 🎬 **Video Demonstrasi:** `https://youtu.be/Kx3IK3Z-Ew4?si=h2t-EZbCLlWIs8yI`
 - 🏫 **Kelas** `Kelas C`
 
